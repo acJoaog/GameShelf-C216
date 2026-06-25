@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Shelf</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="index.html" class="nav-logo">🎮 Game Shelf</a>
+      <div class="nav-actions">
+        <a href="form.html" class="btn btn-primary">+ Adicionar jogo</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <div style="margin-bottom: 24px;">
+        <a href="index.html" class="btn btn-ghost btn-sm">← Voltar</a>
+      </div>
+
+      <div class="page-header">
+        <h1 class="page-title" id="page-title">Adicionar jogo</h1>
+      </div>
+
+      <div class="form-card">
+        <div class="form-group">
+          <label for="title">Título *</label>
+          <input type="text" id="title" placeholder="Ex: Elden Ring">
+        </div>
+
+        <div class="form-group">
+          <label for="description">Descrição</label>
+          <textarea id="description" placeholder="Uma breve descrição do jogo..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="cover-url">URL da capa</label>
+          <input type="text" id="cover-url" placeholder="https://...">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label for="platform">Plataforma *</label>
+            <select id="platform">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="year">Ano</label>
+            <input type="text" id="year" placeholder="Ex: 2022">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="WANT_TO_PLAY">Quero jogar</option>
+              <option value="PLAYING">Jogando</option>
+              <option value="COMPLETED">Zerado</option>
+              <option value="ABANDONED">Abandonado</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="rating">Nota (1–10)</label>
+            <input type="text" id="rating" placeholder="Ex: 9">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="hours">Horas jogadas</label>
+          <input type="text" id="hours" placeholder="Ex: 42">
+        </div>
+
+        <div class="form-group">
+          <label>Gêneros</label>
+          <div id="genres-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;"></div>
+        </div>
+
+        <div id="error-msg" style="color: var(--danger); font-size: 14px; margin-bottom: 16px; display: none;"></div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" id="btn-save">Salvar</button>
+          <a href="index.html" class="btn btn-ghost">Cancelar</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search)
+    const gameId = params.get('id')
+    const isEdit = !!gameId
+
+    let selectedGenres = new Set()
+
+    function showToast(message, type = 'success') {
+      const existing = document.querySelector('.toast')
+      if (existing) existing.remove()
+
+      const toast = document.createElement('div')
+      toast.className = `toast ${type}`
+      toast.textContent = message
+      document.body.appendChild(toast)
+      setTimeout(() => toast.remove(), 3000)
+    }
+
+    function showError(message) {
+      const el = document.getElementById('error-msg')
+      el.textContent = message
+      el.style.display = 'block'
+    }
+
+    function hideError() {
+      document.getElementById('error-msg').style.display = 'none'
+    }
+
+    async function loadPlatforms() {
+      const platforms = await api.platforms.getAll()
+      const select = document.getElementById('platform')
+      platforms.forEach(p => {
+        const opt = document.createElement('option')
+        opt.value = p.id
+        opt.textContent = p.name
+        select.appendChild(opt)
+      })
+    }
+
+    async function loadGenres(selectedIds = []) {
+      const genres = await api.genres.getAll()
+      const container = document.getElementById('genres-list')
+      container.innerHTML = ''
+
+      genres.forEach(g => {
+        if (selectedIds.includes(g.id)) selectedGenres.add(g.id)
+
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.textContent = g.name
+        btn.dataset.id = g.id
+        btn.className = 'btn btn-sm btn-ghost'
+        btn.style.borderRadius = '99px'
+
+        if (selectedGenres.has(g.id)) {
+          btn.style.background = 'var(--accent)'
+          btn.style.color = '#fff'
+          btn.style.borderColor = 'var(--accent)'
+        }
+
+        btn.addEventListener('click', () => {
+          if (selectedGenres.has(g.id)) {
+            selectedGenres.delete(g.id)
+            btn.style.background = ''
+            btn.style.color = ''
+            btn.style.borderColor = ''
+          } else {
+            selectedGenres.add(g.id)
+            btn.style.background = 'var(--accent)'
+            btn.style.color = '#fff'
+            btn.style.borderColor = 'var(--accent)'
+          }
+        })
+
+        container.appendChild(btn)
+      })
+    }
+
+    async function loadGame() {
+      const game = await api.games.getById(gameId)
+
+      document.getElementById('page-title').textContent = 'Editar jogo'
+      document.title = `Editar ${game.title} — Game Shelf`
+
+      document.getElementById('title').value = game.title ?? ''
+      document.getElementById('description').value = game.description ?? ''
+      document.getElementById('cover-url').value = game.coverUrl ?? ''
+      document.getElementById('year').value = game.year ?? ''
+      document.getElementById('status').value = game.status ?? 'WANT_TO_PLAY'
+      document.getElementById('rating').value = game.rating ?? ''
+      document.getElementById('hours').value = game.hoursPlayed ?? ''
+      document.getElementById('platform').value = game.platformId ?? ''
+
+      const selectedIds = game.genres?.map(g => g.genreId) ?? []
+      await loadGenres(selectedIds)
+    }
+
+    async function save() {
+      hideError()
+
+      const title = document.getElementById('title').value.trim()
+      const platformId = document.getElementById('platform').value
+
+      if (!title) return showError('Título é obrigatório')
+      if (!platformId) return showError('Plataforma é obrigatória')
+
+      const data = {
+        title,
+        description: document.getElementById('description').value.trim() || null,
+        coverUrl: document.getElementById('cover-url').value.trim() || null,
+        year: document.getElementById('year').value ? Number(document.getElementById('year').value) : null,
+        status: document.getElementById('status').value,
+        rating: document.getElementById('rating').value ? Number(document.getElementById('rating').value) : null,
+        hoursPlayed: document.getElementById('hours').value ? Number(document.getElementById('hours').value) : null,
+        platformId: Number(platformId)
+      }
+
+      try {
+        let savedGame
+
+        if (isEdit) {
+          savedGame = await api.games.update(gameId, data)
+
+          const currentGenres = savedGame.genres?.map(g => g.genreId) ?? []
+
+          const toAdd = [...selectedGenres].filter(id => !currentGenres.includes(id))
+          const toRemove = currentGenres.filter(id => !selectedGenres.has(id))
+
+          await Promise.all([
+            ...toAdd.map(id => api.games.addGenre(savedGame.id, id)),
+            ...toRemove.map(id => api.games.removeGenre(savedGame.id, id))
+          ])
+
+          showToast('Jogo atualizado com sucesso')
+        } else {
+          savedGame = await api.games.create(data)
+
+          await Promise.all(
+            [...selectedGenres].map(id => api.games.addGenre(savedGame.id, id))
+          )
+
+          showToast('Jogo adicionado com sucesso')
+        }
+
+        setTimeout(() => window.location.href = `game.html?id=${savedGame.id}`, 1000)
+
+      } catch (err) {
+        showError(`Erro ao salvar: ${err.message}`)
+      }
+    }
+
+    document.getElementById('btn-save').addEventListener('click', save)
+
+    async function init() {
+      await loadPlatforms()
+      if (isEdit) {
+        await loadGame()
+      } else {
+        await loadGenres()
+      }
+    }
+
+    init()
+  </script>
+
+</body>
+</html>

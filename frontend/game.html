@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Shelf</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="index.html" class="nav-logo">🎮 Game Shelf</a>
+      <div class="nav-actions">
+        <a href="form.html" class="btn btn-primary">+ Adicionar jogo</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <div style="margin-bottom: 24px;">
+        <a href="index.html" class="btn btn-ghost btn-sm">← Voltar</a>
+      </div>
+      <div id="content"></div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const statusLabel = {
+      PLAYING: 'Jogando',
+      COMPLETED: 'Zerado',
+      WANT_TO_PLAY: 'Quero jogar',
+      ABANDONED: 'Abandonado'
+    }
+
+    function showToast(message, type = 'success') {
+      const existing = document.querySelector('.toast')
+      if (existing) existing.remove()
+
+      const toast = document.createElement('div')
+      toast.className = `toast ${type}`
+      toast.textContent = message
+      document.body.appendChild(toast)
+      setTimeout(() => toast.remove(), 3000)
+    }
+
+    async function deleteGame(id) {
+      if (!confirm('Tem certeza que deseja excluir este jogo?')) return
+      try {
+        await api.games.remove(id)
+        showToast('Jogo excluído com sucesso')
+        setTimeout(() => window.location.href = 'index.html', 1000)
+      } catch (err) {
+        showToast(`Erro ao excluir: ${err.message}`, 'error')
+      }
+    }
+
+    async function loadGame() {
+      const params = new URLSearchParams(window.location.search)
+      const id = params.get('id')
+
+      if (!id) {
+        window.location.href = 'index.html'
+        return
+      }
+
+      try {
+        const game = await api.games.getById(id)
+        const content = document.getElementById('content')
+        document.title = `${game.title} — Game Shelf`
+
+        const genres = game.genres?.map(g => g.genre) ?? []
+
+        content.innerHTML = `
+          <div class="game-detail">
+            <div>
+              ${game.coverUrl
+                ? `<img class="game-cover" src="${game.coverUrl}" alt="${game.title}">`
+                : `<div class="game-cover-placeholder">🎮</div>`
+              }
+            </div>
+
+            <div class="game-info">
+              <h1>${game.title}</h1>
+
+              <div class="game-meta">
+                <span class="badge badge-${game.status}">${statusLabel[game.status]}</span>
+                ${game.platform ? `<span class="game-meta-item">${game.platform.name}</span>` : ''}
+                ${game.year ? `<span class="game-meta-item">${game.year}</span>` : ''}
+              </div>
+
+              ${game.description
+                ? `<p class="game-description">${game.description}</p>`
+                : ''
+              }
+
+              ${genres.length > 0 ? `
+                <div class="game-genres">
+                  ${genres.map(g => `<span class="genre-tag">${g.name}</span>`).join('')}
+                </div>
+              ` : ''}
+
+              <div class="game-stats">
+                <div class="stat-box">
+                  <div class="stat-value">${game.rating ?? '—'}</div>
+                  <div class="stat-label">Nota</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-value">${game.hoursPlayed ?? '—'}</div>
+                  <div class="stat-label">Horas jogadas</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-value">${game.year ?? '—'}</div>
+                  <div class="stat-label">Ano</div>
+                </div>
+              </div>
+
+              <div class="game-actions">
+                <a href="form.html?id=${game.id}" class="btn btn-primary">Editar</a>
+                <button class="btn btn-danger" id="btn-delete">Excluir</button>
+              </div>
+            </div>
+          </div>
+        `
+
+        document.getElementById('btn-delete').addEventListener('click', () => deleteGame(game.id))
+
+      } catch (err) {
+        document.getElementById('content').innerHTML = `
+          <div class="empty-state">
+            <p>Erro ao carregar jogo: ${err.message}</p>
+            <a href="index.html" class="btn btn-ghost">Voltar para a biblioteca</a>
+          </div>
+        `
+      }
+    }
+
+    loadGame()
+  </script>
+
+</body>
+</html>

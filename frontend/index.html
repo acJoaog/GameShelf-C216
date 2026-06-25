@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Shelf</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="index.html" class="nav-logo">🎮 Game Shelf</a>
+      <div class="nav-actions">
+        <a href="form.html" class="btn btn-primary">+ Adicionar jogo</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+
+      <div class="page-header">
+        <h1 class="page-title">Minha biblioteca</h1>
+        <span id="game-count" style="color: var(--text-muted); font-size: 14px;"></span>
+      </div>
+
+      <div class="filters">
+        <div class="filter-group">
+          <label for="filter-status">Status</label>
+          <select id="filter-status">
+            <option value="">Todos</option>
+            <option value="PLAYING">Jogando</option>
+            <option value="COMPLETED">Zerado</option>
+            <option value="WANT_TO_PLAY">Quero jogar</option>
+            <option value="ABANDONED">Abandonado</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-platform">Plataforma</label>
+          <select id="filter-platform">
+            <option value="">Todas</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-genre">Gênero</label>
+          <select id="filter-genre">
+            <option value="">Todos</option>
+          </select>
+        </div>
+
+        <div class="filter-group" style="justify-content: flex-end;">
+          <button class="btn btn-ghost" id="btn-clear">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div id="games-grid" class="games-grid"></div>
+      <div id="empty-state" class="empty-state" style="display: none;">
+        <p>Nenhum jogo encontrado</p>
+        <a href="form.html" class="btn btn-primary">Adicionar jogo</a>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const grid = document.getElementById('games-grid')
+    const emptyState = document.getElementById('empty-state')
+    const gameCount = document.getElementById('game-count')
+    const filterStatus = document.getElementById('filter-status')
+    const filterPlatform = document.getElementById('filter-platform')
+    const filterGenre = document.getElementById('filter-genre')
+
+    const statusLabel = {
+      PLAYING: 'Jogando',
+      COMPLETED: 'Zerado',
+      WANT_TO_PLAY: 'Quero jogar',
+      ABANDONED: 'Abandonado'
+    }
+
+    async function loadFilters() {
+      const [platforms, genres] = await Promise.all([
+        api.platforms.getAll(),
+        api.genres.getAll()
+      ])
+
+      platforms.forEach(p => {
+        const opt = document.createElement('option')
+        opt.value = p.id
+        opt.textContent = p.name
+        filterPlatform.appendChild(opt)
+      })
+
+      genres.forEach(g => {
+        const opt = document.createElement('option')
+        opt.value = g.id
+        opt.textContent = g.name
+        filterGenre.appendChild(opt)
+      })
+    }
+
+    async function loadGames() {
+      const params = {}
+      if (filterStatus.value) params.status = filterStatus.value
+      if (filterPlatform.value) params.platformId = filterPlatform.value
+      if (filterGenre.value) params.genreId = filterGenre.value
+
+      try {
+        const games = await api.games.getAll(params)
+
+        grid.innerHTML = ''
+        gameCount.textContent = `${games.length} jogo${games.length !== 1 ? 's' : ''}`
+
+        if (games.length === 0) {
+          grid.style.display = 'none'
+          emptyState.style.display = 'block'
+          return
+        }
+
+        grid.style.display = 'grid'
+        emptyState.style.display = 'none'
+
+        games.forEach(game => {
+          const card = document.createElement('a')
+          card.href = `game.html?id=${game.id}`
+          card.className = 'game-card'
+          card.innerHTML = `
+            ${game.coverUrl
+              ? `<img class="game-card-cover" src="${game.coverUrl}" alt="${game.title}" loading="lazy">`
+              : `<div class="game-card-cover-placeholder">🎮</div>`
+            }
+            <div class="game-card-body">
+              <div class="game-card-title">${game.title}</div>
+              <div class="game-card-meta">
+                <span class="game-card-platform">${game.platform?.name ?? ''}</span>
+                <span class="badge badge-${game.status}">${statusLabel[game.status]}</span>
+              </div>
+            </div>
+          `
+          grid.appendChild(card)
+        })
+      } catch (err) {
+        grid.innerHTML = `<p style="color: var(--danger)">Erro ao carregar jogos: ${err.message}</p>`
+      }
+    }
+
+    filterStatus.addEventListener('change', loadGames)
+    filterPlatform.addEventListener('change', loadGames)
+    filterGenre.addEventListener('change', loadGames)
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      filterStatus.value = ''
+      filterPlatform.value = ''
+      filterGenre.value = ''
+      loadGames()
+    })
+
+    async function init() {
+      await loadFilters()
+      await loadGames()
+    }
+
+    init()
+  </script>
+
+</body>
+</html>
