@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Platform {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  games Game[]
+}
+
+model Genre {
+  id    Int         @id @default(autoincrement())
+  name  String      @unique
+  games GameGenre[]
+}
+
+model Game {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  year        Int?
+  coverUrl    String?
+  status      GameStatus  @default(WANT_TO_PLAY)
+  rating      Int?
+  hoursPlayed Float?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  platformId  Int
+  platform    Platform    @relation(fields: [platformId], references: [id])
+
+  genres      GameGenre[]
+}
+
+model GameGenre {
+  gameId  Int
+  genreId Int
+
+  game    Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, genreId])
+}
+
+enum GameStatus {
+  PLAYING
+  COMPLETED
+  ABANDONED
+  WANT_TO_PLAY
+}
