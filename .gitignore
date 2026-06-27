@@ -20,3 +20,6 @@ Thumbs.db
 
 # docker
 postgres_data/
+
+#test coverage
+coverage/
