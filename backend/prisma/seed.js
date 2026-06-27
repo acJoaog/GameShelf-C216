@@ -11,12 +11,14 @@ async function main() {
   ])
 
   // Genres
-  const [rpg, action, puzzle, platformer, strategy] = await Promise.all([
+  const [rpg, action, puzzle, platformer, strategy, extraction, fighting] = await Promise.all([
     prisma.genre.upsert({ where: { name: 'RPG' },       update: {}, create: { name: 'RPG' } }),
     prisma.genre.upsert({ where: { name: 'Action' },    update: {}, create: { name: 'Action' } }),
     prisma.genre.upsert({ where: { name: 'Puzzle' },    update: {}, create: { name: 'Puzzle' } }),
     prisma.genre.upsert({ where: { name: 'Platformer' },update: {}, create: { name: 'Platformer' } }),
     prisma.genre.upsert({ where: { name: 'Strategy' },  update: {}, create: { name: 'Strategy' } }),
+    prisma.genre.upsert({ where: { name: 'Extraction'}, update: {}, create: { name: 'Extraction' } }),
+    prisma.genre.upsert({ where: { name: 'Fighting' },  update: {}, create: { name: 'Fighting' } }),
   ])
 
   // Games
@@ -33,15 +35,15 @@ async function main() {
       genres: [rpg.id, action.id],
     },
     {
-      title: 'The Legend of Zelda: Tears of the Kingdom',
-      description: 'Aventura em mundo aberto com mecânicas de construção.',
-      year: 2023,
-      coverUrl: 'https://assets.nintendo.com/image/upload/ar_16:9,c_lpad,w_1240/b_white/f_auto/q_auto/ncom/software/switch/70010000063714/ac9dae2c3458a95b1db430f32f30f616fe09ccf9bcf0e9ade327dd0d27a5e83d',
+      title: 'ARC Raiders',
+      description: 'Aventura multijogador de extração ambientada em uma Terra futurista e letal, arrasada por uma misteriosa ameaça mecanizada conhecida como ARC.',
+      year: 2025,
+      coverUrl: 'https://imgs.search.brave.com/fCjVuYmqDzZtDt-NbrXFS76WIeG9Qy9rx9Ub_2qgKTY/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjZy5jb20v/bWVkaWEvdHNfb3Jp/Zy8zNDc2MC53ZWJw',
       status: 'COMPLETED',
-      rating: 9,
-      hoursPlayed: 80,
-      platformId: switch_.id,
-      genres: [action.id, puzzle.id],
+      rating: 10,
+      hoursPlayed: 356,
+      platformId: pc.id,
+      genres: [action.id, extraction.id],
     },
     {
       title: 'Baldur\'s Gate 3',
@@ -50,20 +52,20 @@ async function main() {
       coverUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg',
       status: 'PLAYING',
       rating: null,
-      hoursPlayed: 45,
+      hoursPlayed: 339,
       platformId: pc.id,
       genres: [rpg.id, strategy.id],
     },
     {
-      title: 'Celeste',
-      description: 'Plataforma preciso com narrativa sobre saúde mental.',
+      title: 'Super Smash Bros.',
+      description: 'Jogo de luta crossover exclusivo para Nintendo Switch, que reúne todos os lutadores da história da franquia e novos personagens de diversas empresas de jogos.',
       year: 2018,
-      coverUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg',
+      coverUrl: 'https://imgs.search.brave.com/7-e80Bq69HOPjclNWMVaCQeVRJ0GMfcLfTWfZ1yZjR4/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjYXZlLmNv/bS93cC93cDM4NDky/NDEuanBn',
       status: 'ABANDONED',
       rating: 7,
-      hoursPlayed: 5,
-      platformId: pc.id,
-      genres: [platformer.id, puzzle.id],
+      hoursPlayed: 12,
+      platformId: switch_.id,
+      genres: [platformer.id, fighting.id],
     },
     {
       title: 'God of War Ragnarök',
