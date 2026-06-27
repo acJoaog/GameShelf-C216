@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "test": "jest --runInBand",
+    "test": "jest --runInBand --coverage",
+    "test:cov": "jest --coverage",
     "seed": "prisma db seed"
   },
   "prisma": {
