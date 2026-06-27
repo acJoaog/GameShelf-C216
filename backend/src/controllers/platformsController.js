@@ -24,10 +24,13 @@ const create = async (req, res, next) => {
 
 const remove = async (req, res, next) => {
   try {
-    const exists = await prisma.platform.findUnique({ where: { id: Number(req.params.id) } })
+    const id = Number(req.params.id)
+    if (isNaN(id)) return res.status(404).json({ error: 'Plataforma não encontrada' })
+
+    const exists = await prisma.platform.findUnique({ where: { id } })
     if (!exists) return res.status(404).json({ error: 'Plataforma não encontrada' })
 
-    await prisma.platform.delete({ where: { id: Number(req.params.id) } })
+    await prisma.platform.delete({ where: { id } })
     res.status(204).send()
   } catch (err) {
     next(err)
